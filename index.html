@@ -373,8 +373,8 @@ a.cta{text-decoration:none}
 /* ═══════════════════════════════════════════════
    แก้สองบรรทัดนี้ก่อนใช้งาน
    ═══════════════════════════════════════════════ */
-const LIFF_ID  = "2010900757-sQF00VQx";
-const API_URL  = "https://script.google.com/macros/s/AKfycbwGa-VBXMC8H3K8PYOBF0-dZOHzRmRYCnPCrQwMRz_J2SDW7rOBaOJ-_-gSFPYoG5ES3Q/exec";
+const LIFF_ID  = "PASTE_YOUR_LIFF_ID_HERE";
+const API_URL  = "PASTE_YOUR_WEB_APP_URL_HERE";
 const LOGO_URL = "logo.png";
 // ที่อยู่เต็มของ repo — ต้องมี / ปิดท้าย เช่น "https://sujeera44.github.io/naibaan-order/"
 // ใช้ต่อหน้าค่า image_url ในชีต เพื่อกันปัญหาเส้นทางเพี้ยนเมื่อเปิดจากในแอปไลน์
@@ -746,7 +746,7 @@ function openSheet(menu, line) {
     });
 
     html += '<div class="grp"><div class="lbl">หมายเหตุถึงร้าน<em>ไม่บังคับ</em></div>' +
-      '<input id="sNote" type="text" maxlength="80" placeholder="เช่น แยกน้ำแข็ง ไม่ใส่วิป" ' +
+      '<input id="sNote" type="text" maxlength="80" placeholder="เช่น ลดช็อตกาแฟ แยกน้ำแข็ง" ' +
       'value="' + esc(itemNote) + '"></div>';
 
     const zero = qty <= 0;
