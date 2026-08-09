@@ -405,14 +405,36 @@ function dayLabel(ymd, off) {
   return THAI_DAY[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] + ' ' + (+p[2]) + ' ' + THAI_MON[+p[1] - 1];
 }
 
+const API_TIMEOUT = 25000;   // มิลลิวินาที
+
+/** fetch ที่ยอมแพ้เมื่อครบเวลา แทนที่จะค้างไปเรื่อยๆ */
+function fetchT(url, opts) {
+  const o = opts || {};
+  if (typeof AbortController === 'undefined') return fetch(url, o);
+
+  const ctl = new AbortController();
+  o.signal = ctl.signal;
+  const timer = setTimeout(function () { ctl.abort(); }, API_TIMEOUT);
+
+  return fetch(url, o).then(function (r) {
+    clearTimeout(timer);
+    return r;
+  }, function (e) {
+    clearTimeout(timer);
+    throw (e && e.name === 'AbortError')
+      ? new Error('เซิร์ฟเวอร์ไม่ตอบกลับภายใน 25 วินาที — สัญญาณอาจไม่ดี หรือระบบกำลังทำงานหนัก')
+      : new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสัญญาณอินเทอร์เน็ต');
+  }).then(function (r) { return r; });
+}
+
 function api(params) {
   const q = Object.keys(params).map(function (k) {
     return k + '=' + encodeURIComponent(params[k]);
   }).join('&');
-  return fetch(API_URL + '?' + q).then(readJson);
+  return fetchT(API_URL + '?' + q).then(readJson);
 }
 function apiPost(body) {
-  return fetch(API_URL, {
+  return fetchT(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },  // simple request เลี่ยง preflight
     body: JSON.stringify(body)
@@ -1255,13 +1277,30 @@ function setupReorder(orders) {
 }
 
 /* ── start ────────────────────────────────── */
+var FAILED = false;
+
 function fail(msg) {
+  if (FAILED) return;
+  FAILED = true;
   $('boot').classList.add('hide');
   $('greet').textContent = '';
   const el = $('bootErr');
-  el.textContent = msg;
+  el.innerHTML = esc(msg) +
+    '<div style="margin-top:12px"><button type="button" id="retryBtn" class="cta" ' +
+    'style="padding:10px 20px">ลองใหม่อีกครั้ง</button></div>';
   el.classList.remove('hide');
+  const r = $('retryBtn');
+  if (r) r.addEventListener('click', function () { location.reload(); });
 }
+
+// จับข้อผิดพลาดที่หลุดออกมา ไม่ให้หน้าค้างที่ "กำลังเชื่อมต่อ" โดยไม่บอกอะไรเลย
+window.addEventListener('error', function (e) {
+  fail('เกิดข้อผิดพลาดในหน้าเว็บ: ' + (e.message || 'unknown'));
+});
+window.addEventListener('unhandledrejection', function (e) {
+  const r = e.reason;
+  fail('เกิดข้อผิดพลาด: ' + ((r && r.message) ? r.message : String(r)));
+});
 
 async function start() {
   const im = new Image();
@@ -1275,7 +1314,13 @@ async function start() {
 
   // ยิงขอเมนูทันทีโดยไม่รอ LIFF — สองอย่างนี้ทำงานขนานกันได้
   const catalogP = api({ action: 'catalog' });
-  const liffP = liff.init({ liffId: LIFF_ID });
+
+  // ห่อ liff.init ไว้ เผื่อ SDK โหลดไม่สำเร็จจนเรียกไม่ได้เลย
+  const liffP = Promise.resolve().then(function () {
+    if (typeof liff === 'undefined') throw new Error('โหลด LIFF SDK ไม่สำเร็จ');
+    return liff.init({ liffId: LIFF_ID });
+  });
+  liffP.catch(function () {});   // กัน unhandled rejection ระหว่างรอเมนู
 
   // ── รอบที่ 1: แสดงเมนูให้เร็วที่สุด ──
   try { CFG = await catalogP; }
