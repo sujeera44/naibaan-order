@@ -241,7 +241,7 @@ textarea{resize:vertical;min-height:62px}
   font-size:18px;line-height:1;color:var(--brand);text-align:center}
 .stepper button:disabled{color:var(--ink-3);border-color:var(--line)}
 .promo{display:flex;gap:9px}
-.promo input{flex:1;min-width:0;text-transform:lowercase}
+.promo input{flex:1;min-width:0}
 .promo .cta{flex:none}
 .promo.locked input{background:var(--sand-soft);color:var(--brand-d);font-weight:700;
   border-color:var(--sand)}
@@ -326,7 +326,7 @@ a.cta{text-decoration:none}
       <div class="bh"><h2>โค้ดส่วนลด</h2></div>
       <div class="promo">
         <input id="promoInput" type="text" placeholder="มีโค้ดส่วนลด? กรอกที่นี่" maxlength="30"
-               autocapitalize="off" autocomplete="off" spellcheck="false">
+               autocomplete="off" spellcheck="false">
         <button type="button" class="cta" id="promoBtn" style="padding:12px 18px">ใช้โค้ด</button>
       </div>
       <div id="promoMsg"></div>
@@ -373,8 +373,8 @@ a.cta{text-decoration:none}
 /* ═══════════════════════════════════════════════
    แก้สองบรรทัดนี้ก่อนใช้งาน
    ═══════════════════════════════════════════════ */
-const LIFF_ID  = "2010900757-sQF00VQx";
-const API_URL  = "https://script.google.com/macros/s/AKfycbwGa-VBXMC8H3K8PYOBF0-dZOHzRmRYCnPCrQwMRz_J2SDW7rOBaOJ-_-gSFPYoG5ES3Q/exec"
+const LIFF_ID  = "PASTE_YOUR_LIFF_ID_HERE";
+const API_URL  = "PASTE_YOUR_WEB_APP_URL_HERE";
 const LOGO_URL = "logo.png";
 // ที่อยู่เต็มของ repo — ต้องมี / ปิดท้าย เช่น "https://sujeera44.github.io/naibaan-order/"
 // ใช้ต่อหน้าค่า image_url ในชีต เพื่อกันปัญหาเส้นทางเพี้ยนเมื่อเปิดจากในแอปไลน์
@@ -1178,7 +1178,7 @@ function showDone(r) {
     html +=
       '<div id="qrbox"><img id="qrImg" alt="QR พร้อมเพย์"></div>' +
       '<div class="muted" style="font-size:12px">หรือกดค้างที่ QR เพื่อบันทึกภาพ</div>' +
-      '<a id="qrDl" class="cta wide" style="display:block;margin-top:14px" download>บันทึก QR ลงเครื่อง</a>' +
+      '<button type="button" id="qrDl" class="cta wide" style="display:block;margin-top:14px">บันทึก QR ลงเครื่อง</button>' +
       '<div class="howto">' +
         '<div class="hstep"><span class="hn">1</span>' +
           '<span>กดปุ่มบันทึก QR ด้านบน</span></div>' +
@@ -1190,7 +1190,7 @@ function showDone(r) {
           'หากยังไม่ได้ส่งสลิป ทางร้านจะยังไม่สามารถเริ่มทำออเดอร์ได้ค่ะ</span></div>' +
       '</div>';
   } else {
-    html += '<div style="margin-top:16px;font-size:15px">เก็บเงินปลายทาง — เตรียมชำระเงินตอนรับของได้เลยค่ะ</div>';
+    html += '<div style="margin-top:16px;font-size:15px">เตรียมชำระเงินตอนรับของได้เลยค่ะ</div>';
   }
   html += '<button type="button" class="cta wide ghost" id="closeApp" style="margin-top:18px">ปิดหน้านี้</button>';
   $('doneBox').innerHTML = html;
@@ -1202,7 +1202,7 @@ function showDone(r) {
   });
 }
 
-/* สร้าง QR เป็นรูปภาพ เพื่อให้กดค้างบันทึกได้ และดาวน์โหลดได้ */
+/* สร้าง QR เป็นรูปภาพ เพื่อให้กดค้างบันทึกได้ */
 function buildQR(r) {
   const tmp = document.createElement('div');
   try {
@@ -1219,10 +1219,40 @@ function buildQR(r) {
     const url = cv ? cv.toDataURL('image/png') : (im ? im.src : '');
     if (!url) return;
     $('qrImg').src = url;
-    const a = $('qrDl');
-    a.href = url;
-    a.setAttribute('download', r.order_id + '-promptpay.png');
+
+    const filename = r.order_id + '-promptpay.png';
+    $('qrDl').addEventListener('click', function () { saveQR(url, filename); });
   }, 60);
+}
+
+/**
+ * บันทึก/แชร์รูป QR — ปุ่ม <a download> ใช้ไม่ได้ในเบราว์เซอร์ในแอปไลน์
+ * (ทั้ง iOS และบางรุ่นของ Android) จึงต้องใช้ระบบแชร์ของเครื่องแทน
+ * ซึ่งจะเปิดเมนู "บันทึกรูปภาพ" ของเครื่องให้ ใช้ได้ทั้งสองระบบปฏิบัติการ
+ */
+function saveQR(dataUrl, filename) {
+  if (navigator.share) {
+    fetch(dataUrl).then(function (res) { return res.blob(); })
+      .then(function (blob) {
+        const file = new File([blob], filename, { type: blob.type || 'image/png' });
+        if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+          throw new Error('share-files-unsupported');
+        }
+        return navigator.share({ files: [file] });
+      })
+      .catch(function (e) {
+        // ผู้ใช้กดยกเลิกหน้าต่างแชร์เอง ไม่ต้อง fallback
+        if (e && e.name === 'AbortError') return;
+        openQrTab(dataUrl);
+      });
+  } else {
+    openQrTab(dataUrl);
+  }
+}
+
+function openQrTab(dataUrl) {
+  const w = window.open(dataUrl, '_blank');
+  if (!w) alert('กดค้างที่รูป QR ด้านบนเพื่อบันทึกภาพแทนได้ค่ะ');
 }
 
 /* ── PromptPay QR (EMVCo) ─────────────────── */
