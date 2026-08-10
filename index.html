@@ -122,6 +122,21 @@ select:focus{border-color:var(--brand);outline:none}
   -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rbody .p{display:block;font-size:15px;font-weight:700;color:var(--ink);margin-top:8px}
 
+/* ── สินค้าหมดชั่วคราว ───────────────────── */
+.row.soldout,.gcard.soldout{opacity:.55}
+.row.soldout .rimg img,.gcard.soldout .gimg img{filter:grayscale(1)}
+.row.soldout,.gcard.soldout{cursor:default}
+.soldTag{display:inline-block;font-size:11px;font-weight:600;color:var(--ink-2);
+  background:var(--grey-bg);padding:2px 9px;border-radius:8px;margin-top:6px}
+.gcard.soldout .soldTag{margin-top:0}
+
+/* ── ประกาศปิดร้าน ──────────────────────── */
+.announce{margin:14px 16px 0;padding:12px 14px;border-radius:11px;
+  background:var(--sand-soft);border:1px solid var(--sand);display:flex;gap:10px;align-items:flex-start}
+.announce .ic{flex:none;font-size:17px;line-height:1.3}
+.announce .tx{font-size:13px;color:var(--brand-d);line-height:1.5}
+.announce .tx b{font-weight:700}
+
 /* + / count button */
 .plus{flex:none;width:32px;height:32px;border-radius:50%;
       background:var(--brand);color:#fff;display:grid;place-items:center;font-size:19px;line-height:1}
@@ -268,6 +283,8 @@ a.cta{text-decoration:none}
 
   <!-- ══════ หน้าเลือกเมนู ══════ -->
   <main id="viewMenu" class="hide">
+
+    <div id="closedBanner"></div>
 
     <section class="block" id="secRound">
       <div class="bh"><h2>วันและรอบส่ง</h2></div>
@@ -501,7 +518,30 @@ function renderFulfill() {
     : 'เบอร์โทรจำเป็นเสมอ ถ้าหาที่ส่งไม่เจอ ทางร้านจะโทรหาคุณ';
 }
 
-/* ── days & rounds ────────────────────────── */
+/** วันที่ปิดร้านล่วงหน้า — บอกลูกค้าก่อนเลือกวัน จะได้ไม่ต้องมาเจอตอนกดสั่งแล้ว */
+function renderClosedBanner() {
+  const ranges = CFG.closed_dates || [];
+  const box = $('closedBanner');
+  if (!ranges.length) { box.innerHTML = ''; return; }
+
+  box.innerHTML = ranges.map(function (r) {
+    const span = r.start === r.end
+      ? thDateShort(r.start)
+      : thDateShort(r.start) + ' – ' + thDateShort(r.end);
+    return '<div class="announce"><span class="ic">📌</span>' +
+      '<span class="tx">ร้านปิด <b>' + span + '</b>' +
+      (r.reason ? ' — ' + esc(r.reason) : '') + '</span></div>';
+  }).join('');
+}
+
+/** 2026-08-11 → 11 ส.ค. 69 */
+function thDateShort(ymd) {
+  const p = String(ymd).split('-');
+  if (p.length !== 3) return String(ymd || '');
+  return Number(p[2]) + ' ' + THAI_MON[Number(p[1]) - 1] + ' ' + String(Number(p[0]) + 543).slice(-2);
+}
+
+
 function renderDays() {
   const seen = {}, days = [];
   CFG.rounds.forEach(function (r) {
@@ -629,7 +669,9 @@ function renderBest() {
     const n = qtyOf(m.menu_id);
     const src = imgSrc(m.image_url);
     const ch = esc(m.name.charAt(0));
-    return '<button type="button" class="gcard" data-m="' + m.menu_id + '">' +
+    const out = m.sold_out;
+    return '<button type="button" class="gcard' + (out ? ' soldout' : '') +
+      '" data-m="' + m.menu_id + '">' +
       '<span class="gimg">' + (src
         ? '<img src="' + esc(src) + '" alt="" loading="lazy" ' +
           'onerror="this.parentNode.insertBefore(document.createTextNode(\'' + ch +
@@ -637,9 +679,10 @@ function renderBest() {
         : ch) +
       '<span class="rank">อันดับ ' + (i + 1) + '</span></span>' +
       '<span class="gbody"><span class="n">' + esc(m.name) + '</span>' +
+      (out ? '<span class="soldTag">หมดชั่วคราว</span>' :
       '<span class="foot"><span class="p">' + baht(m.price) + ' ฿</span>' +
       (n > 0 ? '<span class="count">' + n + '</span>' : '<span class="plus">+</span>') +
-      '</span></span></button>';
+      '</span>') + '</span></button>';
   }).join('');
 
   bindItems($('bestGrid'), '.gcard');
@@ -653,12 +696,16 @@ function renderCats() {
       '</h2><span class="r">' + items.length + ' รายการ</span></div>';
     items.forEach(function (m) {
       const n = qtyOf(m.menu_id);
-      html += '<button type="button" class="row" data-m="' + m.menu_id + '">' +
+      const out = m.sold_out;
+      html += '<button type="button" class="row' + (out ? ' soldout' : '') +
+        '" data-m="' + m.menu_id + '">' +
         imgHtml(m, 'rimg') +
         '<span class="rbody"><span class="n">' + esc(m.name) + '</span>' +
         (m.note ? '<span class="d">' + esc(m.note) + '</span>' : '') +
-        '<span class="p">' + baht(m.price) + ' ฿</span></span>' +
-        (n > 0 ? '<span class="count">' + n + '</span>' : '<span class="plus">+</span>') +
+        (out
+          ? '<span class="soldTag">หมดชั่วคราว</span>'
+          : '<span class="p">' + baht(m.price) + ' ฿</span>') + '</span>' +
+        (out ? '' : (n > 0 ? '<span class="count">' + n + '</span>' : '<span class="plus">+</span>')) +
         '</button>';
     });
     html += '</section>';
@@ -671,6 +718,8 @@ function bindItems(root, sel) {
   Array.prototype.forEach.call(root.querySelectorAll(sel), function (b) {
     b.addEventListener('click', function () {
       const menu = CFG.menu.filter(function (x) { return x.menu_id === b.dataset.m; })[0];
+      if (!menu) return;
+      if (menu.sold_out) { alert(menu.name + ' หมดชั่วคราว'); return; }
       const inCart = CART.filter(function (l) { return l.menuId === b.dataset.m; });
       // มีในตะกร้าแบบเดียว = เปิดแก้ไขของเดิม จะได้ลดจำนวนหรือลบออกได้
       openSheet(menu, inCart.length === 1 ? inCart[0] : null);
@@ -1286,9 +1335,11 @@ function setupReorder(orders) {
 
   $('reorderBtn').addEventListener('click', function () {
     CART = [];
+    var skipped = [];
     last.items.forEach(function (i) {
       const m = CFG.menu.filter(function (x) { return x.menu_id === i.menu_id; })[0];
       if (!m) return;
+      if (m.sold_out) { skipped.push(m.name); return; }
       var ids = [], names = [], price = 0;
       String(i.options_text || '').split(',').map(function (s) { return s.trim(); })
         .filter(Boolean).forEach(function (nm) {
@@ -1302,6 +1353,7 @@ function setupReorder(orders) {
         name: m.name, unitPrice: m.price, optionIds: ids, optionNames: names,
         optionPrice: price, qty: i.qty, note: '' });
     });
+    if (skipped.length) alert(skipped.join(', ') + ' หมดชั่วคราว จึงยังไม่ได้เพิ่มลงตะกร้า');
     refreshCounts();
   });
 }
@@ -1370,6 +1422,7 @@ async function start() {
 
   renderFulfill(); renderDays(); renderPoints();
   renderBest(); renderCats(); renderTabs(); renderPay(); renderBar();
+  renderClosedBanner();
 
   $('boot').classList.add('hide');
   $('viewMenu').classList.remove('hide');
