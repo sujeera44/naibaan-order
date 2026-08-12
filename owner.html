@@ -140,7 +140,7 @@ input[type=date]{font:inherit;font-size:14px;padding:7px 10px;border:1.5px solid
 /* ═══════════════════════════════════════════════
    แก้บรรทัดนี้บรรทัดเดียว
    ═══════════════════════════════════════════════ */
-const API_URL = "https://script.google.com/macros/s/AKfycbwGa-VBXMC8H3K8PYOBF0-dZOHzRmRYCnPCrQwMRz_J2SDW7rOBaOJ-_-gSFPYoG5ES3Q/exec";
+const API_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
 /* ═══════════════════════════════════════════════ */
 
 const $ = function (id) { return document.getElementById(id); };
@@ -186,7 +186,17 @@ function readJson(res) {
   return res.text().then(function (t) {
     var j;
     try { j = JSON.parse(t); }
-    catch (e) { throw new Error('เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ'); }
+    catch (e) {
+      // ไม่ใช่ JSON เลย มักแปลว่า Apps Script ตอบกลับเป็นหน้า HTML ของ Google เอง
+      // (โควตาเต็ม, ยังไม่ได้ deploy เวอร์ชันใหม่, หรือสิทธิ์ deployment ผิด)
+      const hint = /too many times|Service invoked/i.test(t)
+        ? ' — โควตารายวันของ Apps Script เต็ม ลองใหม่พรุ่งนี้หรือลดความถี่ทริกเกอร์'
+        : /Google Apps Script|<!DOCTYPE/i.test(t)
+        ? ' — เซิร์ฟเวอร์ส่งหน้าเว็บกลับมาแทน JSON ตรวจว่า deploy เวอร์ชันล่าสุดแล้วหรือยัง'
+        : '';
+      throw new Error('เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ' + hint +
+        ' (' + t.slice(0, 80).replace(/\s+/g, ' ') + ')');
+    }
     if (!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด');
     return j.data;
   });
