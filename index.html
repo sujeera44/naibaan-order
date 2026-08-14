@@ -242,9 +242,9 @@ textarea{resize:vertical;min-height:62px}
 .hstep .hn{flex:none;width:21px;height:21px;border-radius:50%;background:var(--brand);color:#fff;
   display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
 .hstep b{color:var(--ink)}
-.fdbar{margin-top:10px;padding:9px 12px;border-radius:9px;font-size:12.5px;
-  background:var(--grey-bg);color:var(--ink-2)}
-.fdbar.on{background:var(--sand-soft);color:var(--brand-d);font-weight:500}
+.fdbar{margin-top:10px;padding:11px 13px;border-radius:10px;font-size:13.5px;
+  font-weight:600;line-height:1.5;background:var(--grey-bg);color:var(--ink-2)}
+.fdbar.on{background:var(--sand-soft);color:var(--brand-d)}
 .rangeNote{margin-top:10px;padding:11px 13px;border-radius:10px;font-size:13px;
   line-height:1.55;background:#FDF1E3;border:1.5px solid #F0D2A0;color:#8A5A1E;font-weight:500}
 .ptRow{display:flex;align-items:center;gap:14px;padding:12px 14px;
@@ -289,7 +289,7 @@ a.cta{text-decoration:none}
     <div id="closedBanner"></div>
 
     <section class="block" id="secRound">
-      <div class="bh"><h2>วันและรอบส่ง</h2></div>
+      <div class="bh"><h2 id="hRound">วันและรอบส่ง</h2></div>
       <div class="seg" id="segFulfill">
         <button type="button" data-v="delivery" aria-pressed="true">ส่งถึงที่</button>
         <button type="button" data-v="pickup" aria-pressed="false">มารับเอง</button>
@@ -333,6 +333,10 @@ a.cta{text-decoration:none}
         <input id="fName" type="text" placeholder="ชื่อที่ให้เรียก" maxlength="40"></label>
       <label class="f" style="margin-bottom:0"><span>เบอร์โทร</span>
         <input id="fPhone" type="tel" inputmode="numeric" placeholder="08xxxxxxxx" maxlength="15"></label>
+      <label class="f hide" id="wrapPickupTime" style="margin:14px 0 0">
+        <span>เวลาโดยประมาณที่จะมารับ <span class="muted">(ไม่บังคับ)</span></span>
+        <input id="fPickupTime" type="text" placeholder="เช่น อีก 15 นาที, บ่ายสองโมง" maxlength="40">
+      </label>
       <div class="note info" id="phoneNote">เบอร์โทรจำเป็นเสมอ ถ้าหาที่ส่งไม่เจอ ทางร้านจะโทรหาคุณ</div>
     </section>
 
@@ -514,6 +518,8 @@ function renderFulfill() {
     b.setAttribute('aria-pressed', String(b.dataset.v === FULFILL));
   });
   $('secPoint').classList.toggle('hide', FULFILL === 'pickup');
+  $('wrapPickupTime').classList.toggle('hide', FULFILL !== 'pickup');
+  $('hRound').textContent = FULFILL === 'pickup' ? 'วันที่จะมารับ' : 'วันและรอบส่ง';
   $('hInfo').textContent = FULFILL === 'pickup' ? 'ข้อมูลผู้รับ' : 'ข้อมูลผู้สั่ง';
   $('phoneNote').textContent = FULFILL === 'pickup'
     ? 'ทางร้านจะทักไปแจ้งเมื่อเครื่องดื่มพร้อมให้มารับ'
@@ -613,9 +619,8 @@ function showRangeNotice() {
   if (RANGE_NOTICE_SHOWN) return;
   RANGE_NOTICE_SHOWN = true;
   alert('ขอบคุณที่สนใจสั่งค่ะ 🙏\n\n' +
-    'เนื่องจากสถานที่นี้อยู่นอกพื้นที่ให้บริการปกติของร้าน ' +
-    'รบกวนทักแชทสอบถามระยะทางกับแอดมินก่อนยืนยันคำสั่งซื้อ ' +
-    'เพื่อให้ร้านจัดส่งได้ตรงเวลาและไม่คลาดกันนะคะ');
+    'หากต้องการจัดส่งที่อื่น รบกวนทักแชทให้แอดมินช่วยเช็กพื้นที่จัดส่งให้ก่อนสั่งซื้อ ' +
+    'เพื่อความสะดวกและถูกต้องนะคะ');
 }
 
 function renderPointNote() {
@@ -650,12 +655,12 @@ function renderPointNote() {
     ? '<span class="badge free">ส่งฟรี</span>'
     : '<span class="badge fee">ค่าส่ง ' + baht(CFG.delivery_fee) + ' ฿</span>';
   box.innerHTML =
-    '<div class="rangeNote">📍 จุดนี้อยู่นอกพื้นที่ให้บริการปกติ ' +
-    'รบกวนทักแชทสอบถามระยะทางกับแอดมินก่อนสั่งซื้อนะคะ</div>' +
-    '<div class="fdbar' + (ok ? ' on' : '') + '">' +
+    '<div class="fdbar' + (ok ? ' on' : '') + '">' + (ok ? '🎉 ' : '🚚 ') +
     (ok ? 'ครบ ' + min + ' แก้วแล้ว ออเดอร์นี้ส่งฟรี'
         : (n === 0 ? 'สั่งครบ ' + min + ' แก้วในออเดอร์เดียว ส่งฟรี'
-                   : 'อีก ' + left + ' แก้วได้ส่งฟรี')) + '</div>';
+                   : 'อีก ' + left + ' แก้วได้ส่งฟรี')) + '</div>' +
+    '<div class="rangeNote">📍หากต้องการจัดส่งที่อื่น รบกวนทักแชทให้แอดมิน' +
+    'ช่วยเช็กพื้นที่จัดส่งให้ก่อนสั่งซื้อได้เลยนะคะ</div>';
 }
 
 /* ── menu rendering ───────────────────────── */
@@ -1201,12 +1206,18 @@ function submitOrder() {
 
   if (!CLIENT_ORDER_ID) CLIENT_ORDER_ID = 'c' + Date.now() + Math.random().toString(36).slice(2, 8);
 
+  const pickupTime = FULFILL === 'pickup' ? $('fPickupTime').value.trim() : '';
+  const genNote = $('fNote').value.trim();
+  const note = pickupTime
+    ? 'เวลาที่จะมารับ: ' + pickupTime + (genNote ? ' · ' + genNote : '')
+    : genNote;
+
   apiPost({
     action: 'createOrder', idToken: IDTOKEN, clientOrderId: CLIENT_ORDER_ID,
     fulfillment: FULFILL, roundId: ROUND.round_id, date: ROUND.date,
     pointId: FULFILL === 'pickup' ? '' : POINT,
     addressDetail: FULFILL === 'pickup' ? '' : detail,
-    nickname: name, phone: phone, paymentMethod: PAY, note: $('fNote').value.trim(),
+    nickname: name, phone: phone, paymentMethod: PAY, note: note,
     promoCode: PROMO ? PROMO.code : '',
     pointsUsed: PTS,
     items: CART.map(function (l) {
