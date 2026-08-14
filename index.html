@@ -245,6 +245,8 @@ textarea{resize:vertical;min-height:62px}
 .fdbar{margin-top:10px;padding:9px 12px;border-radius:9px;font-size:12.5px;
   background:var(--grey-bg);color:var(--ink-2)}
 .fdbar.on{background:var(--sand-soft);color:var(--brand-d);font-weight:500}
+.rangeNote{margin-top:10px;padding:11px 13px;border-radius:10px;font-size:13px;
+  line-height:1.55;background:#FDF1E3;border:1.5px solid #F0D2A0;color:#8A5A1E;font-weight:500}
 .ptRow{display:flex;align-items:center;gap:14px;padding:12px 14px;
   border:1.5px solid var(--line-2);border-radius:12px}
 .ptRow.on{border-color:var(--brand);background:var(--brand-soft)}
@@ -595,8 +597,25 @@ function renderPoints() {
       return '<option value="' + p.point_id + '"' + (p.point_id === POINT ? ' selected' : '') +
         '>' + esc(p.name) + '</option>';
     }).join('');
-  sel.onchange = function () { POINT = sel.value; renderPointNote(); renderBar(); };
+  sel.onchange = function () {
+    const prev = POINT;
+    POINT = sel.value;
+    const p = pointObj();
+    if (p && !p.free_delivery && prev !== POINT) showRangeNotice();
+    renderPointNote(); renderBar();
+  };
   renderPointNote();
+}
+
+/** เตือนสุภาพครั้งแรกที่เลือก "ที่อื่น (ระบุเอง)" — ขึ้นครั้งเดียวต่อการเปิดหน้านี้ */
+var RANGE_NOTICE_SHOWN = false;
+function showRangeNotice() {
+  if (RANGE_NOTICE_SHOWN) return;
+  RANGE_NOTICE_SHOWN = true;
+  alert('ขอบคุณที่สนใจสั่งค่ะ 🙏\n\n' +
+    'เนื่องจากสถานที่นี้อยู่นอกพื้นที่ให้บริการปกติของร้าน ' +
+    'รบกวนทักแชทสอบถามระยะทางกับแอดมินก่อนยืนยันคำสั่งซื้อ ' +
+    'เพื่อให้ร้านจัดส่งได้ตรงเวลาและไม่คลาดกันนะคะ');
 }
 
 function renderPointNote() {
@@ -630,7 +649,10 @@ function renderPointNote() {
   hint.innerHTML = ok
     ? '<span class="badge free">ส่งฟรี</span>'
     : '<span class="badge fee">ค่าส่ง ' + baht(CFG.delivery_fee) + ' ฿</span>';
-  box.innerHTML = '<div class="fdbar' + (ok ? ' on' : '') + '">' +
+  box.innerHTML =
+    '<div class="rangeNote">📍 จุดนี้อยู่นอกพื้นที่ให้บริการปกติ ' +
+    'รบกวนทักแชทสอบถามระยะทางกับแอดมินก่อนสั่งซื้อนะคะ</div>' +
+    '<div class="fdbar' + (ok ? ' on' : '') + '">' +
     (ok ? 'ครบ ' + min + ' แก้วแล้ว ออเดอร์นี้ส่งฟรี'
         : (n === 0 ? 'สั่งครบ ' + min + ' แก้วในออเดอร์เดียว ส่งฟรี'
                    : 'อีก ' + left + ' แก้วได้ส่งฟรี')) + '</div>';
