@@ -399,7 +399,7 @@ a.cta{text-decoration:none}
 const LIFF_ID  = "2010900757-sQF00VQx";
 const API_URL  = "https://script.google.com/macros/s/AKfycbwGa-VBXMC8H3K8PYOBF0-dZOHzRmRYCnPCrQwMRz_J2SDW7rOBaOJ-_-gSFPYoG5ES3Q/exec";
 const LOGO_URL = "logo.png";
-// ที่อยู่เต็มของ repo — ต้องมี / ปิดท้าย เช่น "https://sujeera44.github.io/naibaan-order/"
+
 // ใช้ต่อหน้าค่า image_url ในชีต เพื่อกันปัญหาเส้นทางเพี้ยนเมื่อเปิดจากในแอปไลน์
 const IMG_BASE = "PASTE_YOUR_PAGES_URL_HERE";
 /* ═══════════════════════════════════════════════ */
@@ -526,7 +526,7 @@ function renderFulfill() {
     : 'เบอร์โทรจำเป็นเสมอ ถ้าหาที่ส่งไม่เจอ ทางร้านจะโทรหาคุณ';
 }
 
-/** วันที่ปิดร้านล่วงหน้า — บอกลูกค้าก่อนเลือกวัน จะได้ไม่ต้องมาเจอตอนกดสั่งแล้ว */
+/** วันที่ปิดร้านล่วงหน้า */
 function renderClosedBanner() {
   const ranges = CFG.closed_dates || [];
   const box = $('closedBanner');
@@ -613,7 +613,7 @@ function renderPoints() {
   renderPointNote();
 }
 
-/** เตือนสุภาพครั้งแรกที่เลือก "ที่อื่น (ระบุเอง)" — ขึ้นครั้งเดียวต่อการเปิดหน้านี้ */
+/** เตือนครั้งแรกที่เลือก "ที่อื่น (ระบุเอง)" — ขึ้นครั้งเดียวต่อการเปิดหน้านี้ */
 var RANGE_NOTICE_SHOWN = false;
 function showRangeNotice() {
   if (RANGE_NOTICE_SHOWN) return;
@@ -664,7 +664,6 @@ function renderPointNote() {
 }
 
 /* ── menu rendering ───────────────────────── */
-/** ต่อ IMG_BASE ให้ค่าที่เป็นเส้นทางสัมพัทธ์ ปล่อยผ่านถ้าเป็น URL เต็มอยู่แล้ว */
 function imgSrc(v) {
   const s = String(v || '').trim();
   if (!s) return '';
@@ -795,7 +794,6 @@ function refreshCounts() {
 /* ── option sheet ─────────────────────────── */
 /**
  * เปิดแผ่นเลือกตัวเลือก
- * ถ้าส่ง line มาด้วย = แก้ไขรายการเดิมในตะกร้า (ลดจำนวนเหลือ 0 แล้วลบออกได้)
  */
 function openSheet(menu, line) {
   if (!menu) return;
